@@ -14,8 +14,6 @@ to be sent upstream. All code changes live on feature branches.
 | `master`                          | documentation only: `fork.md` and the fork note in `README.md` | n/a, fork-only                                       | 🟢 no     | 🟢 none                                |
 | `feature/responsive-session-info` | loadpoint card shows as many session stats as fit              | [#37501](https://github.com/evcc-io/evcc/pull/37501) | 🟢 no     | 🟢 layout only, e2e specs pass locally |
 | `feature/log-duty-cycle`          | debug log shows the control pilot duty cycle                   | not opened yet                                       | 🟢 no     | 🟡 log line only, but not compiled yet |
-| `Responsive_Charging_Info`        | first browser-edited attempt at the responsive stats           | none                                                 | 🔴 broken | 🔴 obsolete                            |
-| `Print-duty-cycle`                | first version of the duty cycle log                            | none                                                 | 🟢 no     | 🟡 obsolete, based on an old master    |
 
 None of the active changes is a breaking change: no API, MQTT, configuration, database or
 template change, and no new setting.
@@ -83,16 +81,6 @@ checked. The Go code was not compiled and `go test ./core` was not run yet.
 
 Compatibility: log output only, 🟢 not breaking. Known quirk: between 51 and 52.5 A the second
 formula gives about 84.4 to 85 percent, slightly below the 85 percent at 51 A.
-
-## Old branches
-
-| Branch                     | Status                                                                                                                                                                                                                                                            |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Responsive_Charging_Info` | 🔴 Broken. The last commit overwrote `Loadpoints.vue` with the contents of `Loadpoint.vue`, the real `Loadpoint.vue` was never updated. Based on the session info component from before the November 2026 rewrite. Replaced by `feature/responsive-session-info`. |
-| `Print-duty-cycle`         | 🟡 Replaced by `feature/log-duty-cycle`, which is the same change on top of current master, limited to devices with a control pilot.                                                                                                                              |
-
-Both are left untouched on purpose, pushed commits are never replaced. They can be deleted once the
-new branches are merged upstream.
 
 ## Keeping the fork up to date
 
