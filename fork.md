@@ -67,16 +67,18 @@ Verification (2026-12-26, commit `116142e`):
 
 ## `feature/log-duty-cycle`
 
-The debug log line for the charge current limit now also shows the control pilot PWM duty cycle,
-for example `set charge current limit: 16A (duty cycle: 26.7%)`.
+The debug log line for the charge current limit now also shows the control pilot PWM duty cycle
+that was sent to the charger, for example `set charge current limit: 16A (duty cycle: 26.6%)`.
 
-- `currentToDutyCycle` converts per IEC 61851-1: 6 to 51 A is current / 0.6, 51 to 80 A is
-  current / 2.5 + 64, above 80 A gives 96.
-- Between 51 and 52.5 A no duty cycle is defined, the value stays at 85% (51 A).
-- The value is calculated from the requested current, it is not read back from the charger.
-- The value is omitted for heating, integrated and switch devices (no control pilot) and below 6 A
-  (no duty cycle defined).
-- Unit tests: `TestCurrentToDutyCycle` and `TestDutyCycleLogSuffix`.
+- Only for chargers that are controlled by duty cycle. The driver reports the value through the
+  optional `api.DutyCycleGetter`, so it is exactly what was sent, including rounding.
+- Implemented for the ABL drivers `abl` (eMH1, eMH2) and `abl-evcc`. All other chargers log the
+  current only, as before.
+- An earlier version calculated the value for every charger. That was wrong for DC chargers and for
+  chargers that set the current in the vehicle.
+- Not covered: the value is not read back or measured on the pilot line. Logging the gap between
+  offered and drawn current is planned as a separate change.
+- Unit test: `TestDutyCycleLogSuffix`.
 
 Background: a Hyundai Ioniq 6 on an ABL eMH1 constantly takes less current than requested. Measured
 in 44 single phase charging sessions between July and December 2026:
@@ -91,9 +93,10 @@ in 44 single phase charging sessions between July and December 2026:
 The house meter shows about 1245 W at 6 A, evcc shows 1288 W because it multiplies the measured
 current by a fixed 230 V. Whether the car or the wallbox causes the deviation is still open.
 
-Verification (2026-12-27, commit `8ecc198`): the changed code was compiled and its tests pass
-against the real `api` package, with the rest of the loadpoint stubbed. A full build and
-`go test ./core` were not possible in the authoring environment, upstream CI does that.
+Verification (2026-12-27, commit `4b8cb70`): the changed code and both ABL drivers were compiled and
+tested with the real `api` package, with the rest of evcc stubbed. The logged value matches the
+register value the eMH1 driver writes. A full build and `go test ./...` were not possible in the
+authoring environment, upstream CI does that.
 
 Compatibility: log output only, 🟢 not breaking.
 
