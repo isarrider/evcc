@@ -5,7 +5,7 @@ It exists to prepare pull requests for upstream. `master` is upstream `master` p
 documentation changes: this file and the fork note at the top of `README.md`. Neither is meant
 to be sent upstream. All code changes live on feature branches.
 
-`master` is based on upstream commit `f9c6c32` (2026-12-25). Last updated 2026-12-26.
+`master` is based on upstream commit `f9c6c32` (2026-12-25). Last updated 2026-12-27.
 
 ## Summary
 
@@ -13,7 +13,7 @@ to be sent upstream. All code changes live on feature branches.
 | --------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------- | --------- | -------------------------------------- |
 | `master`                          | documentation only: `fork.md` and the fork note in `README.md` | n/a, fork-only                                       | 🟢 no     | 🟢 none                                |
 | `feature/responsive-session-info` | loadpoint card shows as many session stats as fit              | [#37501](https://github.com/evcc-io/evcc/pull/37501) | 🟢 no     | 🟢 layout only, e2e specs pass locally |
-| `feature/log-duty-cycle`          | debug log shows the control pilot duty cycle                   | not opened yet                                       | 🟢 no     | 🟡 log line only, but not compiled yet |
+| `feature/log-duty-cycle`          | debug log shows the control pilot duty cycle                   | [#37516](https://github.com/evcc-io/evcc/pull/37516) | 🟢 no     | 🟢 log line only                       |
 
 None of the active changes is a breaking change: no API, MQTT, configuration, database or
 template change, and no new setting.
@@ -72,15 +72,30 @@ for example `set charge current limit: 16A (duty cycle: 26.7%)`.
 
 - `currentToDutyCycle` converts per IEC 61851-1: 6 to 51 A is current / 0.6, 51 to 80 A is
   current / 2.5 + 64, above 80 A gives 96.
-- The value is omitted for heating and integrated devices (no control pilot) and below 6 A (no
-  duty cycle defined).
-- Unit test: `TestCurrentToDutyCycle`.
+- Between 51 and 52.5 A no duty cycle is defined, the value stays at 85% (51 A).
+- The value is calculated from the requested current, it is not read back from the charger.
+- The value is omitted for heating, integrated and switch devices (no control pilot) and below 6 A
+  (no duty cycle defined).
+- Unit tests: `TestCurrentToDutyCycle` and `TestDutyCycleLogSuffix`.
 
-Verification: only formatting, syntax and the conversion formula (as a standalone copy) were
-checked. The Go code was not compiled and `go test ./core` was not run yet.
+Background: a Hyundai Ioniq 6 on an ABL eMH1 constantly takes less current than requested. Measured
+in 44 single phase charging sessions between July and December 2026:
 
-Compatibility: log output only, 🟢 not breaking. Known quirk: between 51 and 52.5 A the second
-formula gives about 84.4 to 85 percent, slightly below the 85 percent at 51 A.
+| Requested | Duty cycle | Measured by the wallbox | Deviation     |
+| --------- | ---------- | ----------------------- | ------------- |
+| 6 A       | 10.0%      | 5.6 A                   | 0.40 A (6.7%) |
+| 10.5 A    | 17.5%      | 9.97 A                  | 0.53 A (5.1%) |
+| 16.3 A    | 27.2%      | 15.6 A                  | 0.66 A (4.1%) |
+| 32 A      | 53.3%      | 30.9 A                  | 1.07 A (3.3%) |
+
+The house meter shows about 1245 W at 6 A, evcc shows 1288 W because it multiplies the measured
+current by a fixed 230 V. Whether the car or the wallbox causes the deviation is still open.
+
+Verification (2026-12-27, commit `8ecc198`): the changed code was compiled and its tests pass
+against the real `api` package, with the rest of the loadpoint stubbed. A full build and
+`go test ./core` were not possible in the authoring environment, upstream CI does that.
+
+Compatibility: log output only, 🟢 not breaking.
 
 ## Keeping the fork up to date
 
