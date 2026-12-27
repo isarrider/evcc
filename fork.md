@@ -12,12 +12,11 @@ None of these is meant to be sent upstream. Changes for upstream live on feature
 
 ## Summary
 
-| Branch                            | What it changes                                                                      | Upstream PR                                                      | Breaking? | Risk                                   |
-| --------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------- | --------- | -------------------------------------- |
-| `master`                          | `fork.md`, the fork note in `README.md` and the log lines for current and duty cycle | n/a, fork-only                                                   | 🟢 no     | 🟢 log lines only                      |
-| `feature/responsive-session-info` | loadpoint card shows as many session stats as fit                                    | [#37501](https://github.com/evcc-io/evcc/pull/37501)             | 🟢 no     | 🟢 layout only, e2e specs pass locally |
-| `feature/log-duty-cycle`          | debug log shows the control pilot duty cycle                                         | [#37516](https://github.com/evcc-io/evcc/pull/37516) 🔴 rejected | 🟢 no     | 🟢 kept in this fork                   |
-| `feature/log-current-gap`         | debug log compares measured and offered current                                      | not opened, kept in this fork                                    | 🟢 no     | 🟢 log line only                       |
+| Change                               | Where                             | What it changes                                                                   | Upstream PR                                                                                          | Breaking? | Risk                                   |
+| ------------------------------------ | --------------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | --------- | -------------------------------------- |
+| Fork documentation                   | `master`                          | `fork.md` and the fork note in `README.md`                                        | n/a, fork-only                                                                                       | 🟢 no     | 🟢 none                                |
+| Responsive session stats             | `feature/responsive-session-info` | loadpoint card shows as many session stats as fit                                 | [#37501](https://github.com/evcc-io/evcc/pull/37501)                                                 | 🟢 no     | 🟢 layout only, e2e specs pass locally |
+| Log lines for current and duty cycle | `master`                          | debug log compares offered and measured current, and the duty cycle sent and used | duty cycle part: [#37516](https://github.com/evcc-io/evcc/pull/37516) 🔴 rejected, kept in this fork | 🟢 no     | 🟢 log lines only                      |
 
 None of the active changes is a breaking change: no API, MQTT, configuration, database or
 template change, and no new setting.
