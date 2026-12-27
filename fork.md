@@ -1,19 +1,23 @@
 # Differences of this fork
 
 This is the fork `isarrider/evcc` of [evcc-io/evcc](https://github.com/evcc-io/evcc).
-It exists to prepare pull requests for upstream. `master` is upstream `master` plus two
-documentation changes: this file and the fork note at the top of `README.md`. Neither is meant
-to be sent upstream. All code changes live on feature branches.
+It exists to prepare pull requests for upstream. `master` is upstream `master` plus:
 
-`master` is based on upstream commit `f9c6c32` (2026-12-25). Last updated 2026-12-27.
+- two documentation changes: this file and the fork note at the top of `README.md`
+- one fork-only feature: the log lines for current and duty cycle, see below
+
+None of these is meant to be sent upstream. Changes for upstream live on feature branches.
+
+`master` is based on upstream commit `458a026` (2026-12-27). Last updated 2026-12-27.
 
 ## Summary
 
-| Branch                            | What it changes                                                | Upstream PR                                          | Breaking? | Risk                                   |
-| --------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------- | --------- | -------------------------------------- |
-| `master`                          | documentation only: `fork.md` and the fork note in `README.md` | n/a, fork-only                                       | 🟢 no     | 🟢 none                                |
-| `feature/responsive-session-info` | loadpoint card shows as many session stats as fit              | [#37501](https://github.com/evcc-io/evcc/pull/37501) | 🟢 no     | 🟢 layout only, e2e specs pass locally |
-| `feature/log-duty-cycle`          | debug log shows the control pilot duty cycle                   | [#37516](https://github.com/evcc-io/evcc/pull/37516) | 🟢 no     | 🟢 log line only                       |
+| Branch                            | What it changes                                                                      | Upstream PR                                                      | Breaking? | Risk                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------- | --------- | -------------------------------------- |
+| `master`                          | `fork.md`, the fork note in `README.md` and the log lines for current and duty cycle | n/a, fork-only                                                   | 🟢 no     | 🟢 log lines only                      |
+| `feature/responsive-session-info` | loadpoint card shows as many session stats as fit                                    | [#37501](https://github.com/evcc-io/evcc/pull/37501)             | 🟢 no     | 🟢 layout only, e2e specs pass locally |
+| `feature/log-duty-cycle`          | debug log shows the control pilot duty cycle                                         | [#37516](https://github.com/evcc-io/evcc/pull/37516) 🔴 rejected | 🟢 no     | 🟢 kept in this fork                   |
+| `feature/log-current-gap`         | debug log compares measured and offered current                                      | not opened, kept in this fork                                    | 🟢 no     | 🟢 log line only                       |
 
 None of the active changes is a breaking change: no API, MQTT, configuration, database or
 template change, and no new setting.
@@ -65,7 +69,23 @@ Verification (2026-12-26, commit `116142e`):
 - Not covered: this branch together with a backend built from the same commit. Upstream CI does
   that.
 
-## `feature/log-duty-cycle`
+## Log lines for current and duty cycle (fork-only)
+
+Status: the duty cycle part was sent upstream as
+[#37516](https://github.com/evcc-io/evcc/pull/37516) and 🔴 rejected by the maintainers in December 2026. It is kept in this fork together with the comparison of measured and offered current.
+
+While charging, one debug line per cycle shows both gaps:
+
+`charge current: 5.6A of 6A offered (-0.40A), duty cycle: 10.0% sent, 9.3% used (-0.7%)`
+
+- offered: the current limit of the previous cycle, so the vehicle had time to follow it
+- sent: the duty cycle the driver really wrote to the charger
+- used: the duty cycle that belongs to the measured current, calculated per IEC 61851-1. It is not
+  measured on the pilot line. A gap therefore does not tell whether the car or the wallbox causes it.
+- chargers without duty cycle control only log the current part
+- unit tests: `TestCurrentGap` and `TestDutyCycleGap`
+
+### Duty cycle of the current limit
 
 The debug log line for the charge current limit now also shows the control pilot PWM duty cycle
 that was sent to the charger, for example `set charge current limit: 16A (duty cycle: 26.6%)`.
@@ -76,8 +96,7 @@ that was sent to the charger, for example `set charge current limit: 16A (duty c
   current only, as before.
 - An earlier version calculated the value for every charger. That was wrong for DC chargers and for
   chargers that set the current in the vehicle.
-- Not covered: the value is not read back or measured on the pilot line. Logging the gap between
-  offered and drawn current is planned as a separate change.
+- Not covered: the value is not read back or measured on the pilot line.
 - Unit test: `TestDutyCycleLogSuffix`.
 
 Background: a Hyundai Ioniq 6 on an ABL eMH1 constantly takes less current than requested. Measured
@@ -87,25 +106,25 @@ in 44 single phase charging sessions between July and December 2026:
 | --------- | ---------- | ----------------------- | ------------- |
 | 6 A       | 10.0%      | 5.6 A                   | 0.40 A (6.7%) |
 | 10.5 A    | 17.5%      | 9.97 A                  | 0.53 A (5.1%) |
-| 16.3 A    | 27.2%      | 15.6 A                  | 0.66 A (4.1%) |
+| 16.3 A    | 27.1%      | 15.6 A                  | 0.66 A (4.1%) |
 | 32 A      | 53.3%      | 30.9 A                  | 1.07 A (3.3%) |
 
 The house meter shows about 1245 W at 6 A, evcc shows 1288 W because it multiplies the measured
 current by a fixed 230 V. Whether the car or the wallbox causes the deviation is still open.
 
-Verification (2026-12-27, commit `4b8cb70`): the changed code and both ABL drivers were compiled and
+Verification (2026-12-27): the changed code and both ABL drivers were compiled and
 tested with the real `api` package, with the rest of evcc stubbed. The logged value matches the
 register value the eMH1 driver writes. A full build and `go test ./...` were not possible in the
-authoring environment, upstream CI does that.
+authoring environment.
 
 Compatibility: log output only, 🟢 not breaking.
 
 ## Keeping the fork up to date
 
-1. `master` is synced from upstream. Because of the two documentation changes this creates a merge
+1. `master` is synced from upstream. Because of the fork-only changes this creates a merge
    commit instead of a fast-forward. If the top of `README.md` conflicts, keep the fork note.
 2. New feature branches for upstream start from upstream `master`, not from this `master`.
-   Otherwise the documentation changes would end up in the upstream pull request.
+   Otherwise the fork-only changes would end up in the upstream pull request.
 3. Existing feature branches are updated by merging upstream `master` into them. Already pushed
    commits are never rewritten, fixes go on top as new commits.
 4. When a branch is merged upstream, remove it from the table above.
