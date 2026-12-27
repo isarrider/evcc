@@ -118,10 +118,12 @@ var errAblEvccRejected = errors.New("command rejected")
 var ablEvccStatus = map[int]api.ChargeStatus{
 	0:  api.StatusA, // A  Available - waiting for EV
 	17: api.StatusA, // A' Unavailable - CP off, EV detection disabled
+	3:  api.StatusB, // B1 Undocumented state, might be a transition state, seen in V2.8
 	4:  api.StatusB, // B2 SuspendedEV - enabled, waiting for charge request
 	9:  api.StatusB, // B' SuspendedEV - charging stopped by EV
 	12: api.StatusB, // B1 SuspendedEVSE - halted by bBreakCharge (undocumented)
 	13: api.StatusB, // B1 SuspendedEVSE - EV detected
+	64: api.StatusB, // B* Undocumented state, seen in V2.8
 	5:  api.StatusC, // C  Charging
 	6:  api.StatusC, // D  Charging with ventilation
 }
@@ -454,6 +456,13 @@ func (wb *ABLevcc) MaxCurrentMillis(current float64) error {
 	wb.curr = pwm
 
 	return nil
+}
+
+var _ api.DutyCycleGetter = (*ABLevcc)(nil)
+
+// GetDutyCycle implements the api.DutyCycleGetter interface
+func (wb *ABLevcc) GetDutyCycle() float64 {
+	return float64(wb.curr) / 10
 }
 
 var _ api.CurrentGetter = (*ABLevcc)(nil)
