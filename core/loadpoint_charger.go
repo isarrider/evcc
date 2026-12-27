@@ -26,3 +26,15 @@ func (lp *Loadpoint) dutyCycleLogSuffix() string {
 
 	return fmt.Sprintf(" (duty cycle: %.1f%%)", c.GetDutyCycle())
 }
+
+// dutyCycleGap compares the duty cycle sent to the charger with the one matching the measured current,
+// empty if the charger does not use a duty cycle. The second value is calculated, not measured on the pilot line.
+func (lp *Loadpoint) dutyCycleGap(measured float64) string {
+	c, ok := api.Cap[api.DutyCycleGetter](lp.charger)
+	if !ok {
+		return ""
+	}
+
+	sent, used := c.GetDutyCycle(), currentToDutyCycle(measured)
+	return fmt.Sprintf(", duty cycle: %.1f%% sent, %.1f%% used (%+.1f%%)", sent, used, used-sent)
+}

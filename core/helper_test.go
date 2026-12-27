@@ -79,3 +79,15 @@ func TestDutyCycleLogSuffix(t *testing.T) {
 	lp.charger = &featureCharger{}
 	assert.Empty(t, lp.dutyCycleLogSuffix())
 }
+
+func TestDutyCycleGap(t *testing.T) {
+	lp := &Loadpoint{charger: &dutyCycleCharger{dutyCycle: 10}}
+	assert.Equal(t, ", duty cycle: 10.0% sent, 9.3% used (-0.7%)", lp.dutyCycleGap(5.6))
+
+	lp.charger = &dutyCycleCharger{dutyCycle: 53.3}
+	assert.Equal(t, ", duty cycle: 53.3% sent, 51.5% used (-1.8%)", lp.dutyCycleGap(30.9))
+
+	// charger is not controlled by duty cycle
+	lp.charger = &featureCharger{}
+	assert.Empty(t, lp.dutyCycleGap(5.6))
+}
