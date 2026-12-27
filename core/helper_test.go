@@ -56,3 +56,19 @@ func TestValidateExportLimit(t *testing.T) {
 		assert.Equal(t, tc.ok, err == nil, "%g W", tc.limit)
 	}
 }
+
+type dutyCycleCharger struct {
+	api.Charger
+	dutyCycle float64
+}
+
+func (c *dutyCycleCharger) GetDutyCycle() float64 { return c.dutyCycle }
+
+func TestDutyCycleLogSuffix(t *testing.T) {
+	lp := &Loadpoint{charger: &dutyCycleCharger{dutyCycle: 26.6}}
+	assert.Equal(t, " (duty cycle: 26.6%)", lp.dutyCycleLogSuffix())
+
+	// charger is not controlled by duty cycle
+	lp.charger = &featureCharger{}
+	assert.Empty(t, lp.dutyCycleLogSuffix())
+}
