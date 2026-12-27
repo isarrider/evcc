@@ -1139,7 +1139,7 @@ func (lp *Loadpoint) setLimit(current float64) error {
 			return fmt.Errorf("set charge current limit %.3gA: %w", current, err)
 		}
 
-		lp.log.DEBUG.Printf("set charge current limit: %.3gA", current)
+		lp.log.DEBUG.Printf("set charge current limit: %.3gA%s", current, lp.dutyCycleLogSuffix())
 		lp.offeredCurrent = current
 		lp.bus.Publish(evChargeCurrent, current)
 	}
@@ -2264,6 +2264,11 @@ func (lp *Loadpoint) UpdateChargePowerAndCurrents() float64 {
 			lp.Unlock()
 
 			lp.log.DEBUG.Printf("charge currents: %.3gA", lp.chargeCurrents)
+			// the offered current is still the one of the previous cycle, the vehicle had time to follow it
+			if lp.charging() && lp.offeredCurrent > 0 {
+				current := max(i1, i2, i3)
+				lp.log.DEBUG.Printf("charge current: %s%s", currentGap(current, lp.offeredCurrent), lp.dutyCycleGap(current))
+			}
 			lp.publish(keys.ChargeCurrents, lp.chargeCurrents)
 
 			return nil

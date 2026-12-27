@@ -18,6 +18,20 @@ var (
 	presence = map[bool]string{false: "✗", true: "✓"}
 )
 
+// currentGap formats the measured current compared to the offered current
+func currentGap(measured, offered float64) string {
+	return fmt.Sprintf("%.3gA of %.3gA offered (%+.2fA)", measured, offered, measured-offered)
+}
+
+// currentToDutyCycle returns the control pilot duty cycle in percent that belongs to a current (IEC 61851-1).
+// Below 6A the standard defines none, the lower range is extended to still show the gap.
+func currentToDutyCycle(current float64) float64 {
+	if current <= 51 {
+		return current / 0.6
+	}
+	return current/2.5 + 64
+}
+
 // printPtr returns a string representation of a pointer value
 func printPtr[T any](format string, v *T) string {
 	if v == nil {
