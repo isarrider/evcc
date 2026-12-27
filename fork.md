@@ -5,6 +5,7 @@ It exists to prepare pull requests for upstream. `master` is upstream `master` p
 
 - two documentation changes: this file and the fork note at the top of `README.md`
 - one fork-only feature: the log lines for current and duty cycle, see below
+- a manual workflow that builds the Docker image of this fork, see below
 
 None of these is meant to be sent upstream. Changes for upstream live on feature branches.
 
@@ -12,11 +13,12 @@ None of these is meant to be sent upstream. Changes for upstream live on feature
 
 ## Summary
 
-| Change                               | Where                             | What it changes                                                                   | Upstream PR                                                                                          | Breaking? | Risk                                   |
-| ------------------------------------ | --------------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | --------- | -------------------------------------- |
-| Fork documentation                   | `master`                          | `fork.md` and the fork note in `README.md`                                        | n/a, fork-only                                                                                       | 🟢 no     | 🟢 none                                |
-| Responsive session stats             | `feature/responsive-session-info` | loadpoint card shows as many session stats as fit                                 | [#37501](https://github.com/evcc-io/evcc/pull/37501)                                                 | 🟢 no     | 🟢 layout only, e2e specs pass locally |
-| Log lines for current and duty cycle | `master`                          | debug log compares offered and measured current, and the duty cycle sent and used | duty cycle part: [#37516](https://github.com/evcc-io/evcc/pull/37516) 🔴 rejected, kept in this fork | 🟢 no     | 🟢 log lines only                      |
+| Change                               | Where                                   | What it changes                                                                   | Upstream PR                                                                                          | Breaking? | Risk                                   |
+| ------------------------------------ | --------------------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | --------- | -------------------------------------- |
+| Fork documentation                   | `master`                                | `fork.md` and the fork note in `README.md`                                        | n/a, fork-only                                                                                       | 🟢 no     | 🟢 none                                |
+| Responsive session stats             | `feature/responsive-session-info`       | loadpoint card shows as many session stats as fit                                 | [#37501](https://github.com/evcc-io/evcc/pull/37501)                                                 | 🟢 no     | 🟢 layout only, e2e specs pass locally |
+| Log lines for current and duty cycle | `master`                                | debug log compares offered and measured current, and the duty cycle sent and used | duty cycle part: [#37516](https://github.com/evcc-io/evcc/pull/37516) 🔴 rejected, kept in this fork | 🟢 no     | 🟢 log lines only                      |
+| Docker image of this fork            | `master`, `release/<version>-isarrider` | latest evcc release plus the patches of this fork                                 | n/a, fork-only                                                                                       | 🟢 no     | 🟡 updates only after a new build      |
 
 None of the active changes is a breaking change: no API, MQTT, configuration, database or
 template change, and no new setting.
@@ -117,6 +119,36 @@ register value the eMH1 driver writes. A full build and `go test ./...` were not
 authoring environment.
 
 Compatibility: log output only, 🟢 not breaking.
+
+## Docker image of this fork
+
+`ghcr.io/isarrider/evcc` is the latest evcc release plus the responsive session stats and the log
+lines for current and duty cycle. It is based on a release and not on `master`, so that switching
+to the official image and back is possible at any time.
+
+| Image tag           | Based on       | Platform |
+| ------------------- | -------------- | -------- |
+| `0.321.1-isarrider` | evcc `0.321.1` | arm64    |
+| `latest`            | newest build   | arm64    |
+
+Build: **Actions → Fork Docker Image → Run workflow**, enter the evcc version. The workflow
+
+1. takes the branch `release/<version>-isarrider`
+2. runs all Go tests, nothing is built if one fails
+3. builds the image and starts it once in demo mode, nothing is published if it does not get healthy
+4. publishes it to `ghcr.io/isarrider/evcc`
+
+evcc shows the version as `<version>+isarrider`. The `+` makes it equal to the release when evcc looks
+for updates. With a `-` it would count as older and evcc would always offer the same release as an
+update.
+
+New evcc release:
+
+1. create the branch `release/<version>-isarrider` from the upstream tag
+2. add the patches as separate commits
+3. run the workflow and update the table above
+
+Do not push plain version tags like `0.321.1` to this fork, they start the upstream release workflow.
 
 ## Keeping the fork up to date
 
