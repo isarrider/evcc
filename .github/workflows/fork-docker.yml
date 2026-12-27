@@ -1,0 +1,100 @@
+# Fork-only: builds the Docker image of this fork, see fork.md.
+# Runs only when started by hand and uses GitHub's own runners, because the
+# upstream workflows need services and secrets that this fork does not have.
+name: Fork Docker Image
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "evcc release to build, uses the branch release/<version>-isarrider"
+        required: true
+        default: "0.321.1"
+
+permissions: {}
+
+env:
+  IMAGE: ghcr.io/isarrider/evcc
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+    steps:
+      # the version ends up in branch, tag and image names, so accept x.y.z only
+      - name: Check version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version must look like 0.321.1"; exit 1; }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: release/${{ inputs.version }}-isarrider
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+
+      # the Go code embeds dist, an empty file is enough for the tests
+      - name: Go tests
+        run: mkdir -p dist && touch dist/empty && make test
+
+  image:
+    name: Image
+    needs: test
+    # native arm64 runner, the image is for a Raspberry Pi with a 64 bit system
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: release/${{ inputs.version }}-isarrider
+          # the .git folder is copied into the build, keep the token out of it
+          persist-credentials: false
+
+      # The Makefile takes the version from the git tag. This tag exists only on
+      # the runner. With "+" evcc treats it as equal to the release: no false
+      # update hint, but the next real release is still announced.
+      # A Docker tag can't contain "+", so the image uses "-" instead.
+      - name: Set version
+        run: git tag "$VERSION+isarrider"
+
+      - name: Build
+        run: |
+          docker build \
+            --label "org.opencontainers.image.source=https://github.com/isarrider/evcc" \
+            --tag "$IMAGE:$VERSION-isarrider" \
+            --tag "$IMAGE:latest" \
+            .
+
+      # publish only an image that starts, reports the right version and gets healthy
+      - name: Smoke test
+        run: |
+          docker run --rm "$IMAGE:$VERSION-isarrider" evcc --version | tee version.txt
+          grep -F "$VERSION+isarrider" version.txt
+          docker run -d --name smoke "$IMAGE:$VERSION-isarrider" evcc --demo
+          for _ in $(seq 1 60); do
+            state=$(docker inspect -f '{{.State.Health.Status}}' smoke)
+            [ "$state" = healthy ] && break
+            sleep 2
+          done
+          docker logs smoke 2>&1 | tail -20
+          [ "$state" = healthy ]
+
+      - name: Publish
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker push "$IMAGE:$VERSION-isarrider"
+          docker push "$IMAGE:latest"
+          docker logout ghcr.io
