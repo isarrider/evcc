@@ -56,3 +56,10 @@ func TestValidateExportLimit(t *testing.T) {
 		assert.Equal(t, tc.ok, err == nil, "%g W", tc.limit)
 	}
 }
+
+func TestCurrentGap(t *testing.T) {
+	assert.Equal(t, "5.6A of 6A offered (-0.40A)", currentGap(5.6, 6))
+	assert.Equal(t, "30.9A of 32A offered (-1.10A)", currentGap(30.9, 32))
+	assert.Equal(t, "16A of 16A offered (+0.00A)", currentGap(16, 16))
+	assert.Equal(t, "10.4A of 10A offered (+0.40A)", currentGap(10.4, 10))
+}

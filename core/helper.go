@@ -18,6 +18,11 @@ var (
 	presence = map[bool]string{false: "✗", true: "✓"}
 )
 
+// currentGap formats the measured current compared to the offered current
+func currentGap(measured, offered float64) string {
+	return fmt.Sprintf("%.3gA of %.3gA offered (%+.2fA)", measured, offered, measured-offered)
+}
+
 // printPtr returns a string representation of a pointer value
 func printPtr[T any](format string, v *T) string {
 	if v == nil {

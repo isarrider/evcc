@@ -2264,6 +2264,10 @@ func (lp *Loadpoint) UpdateChargePowerAndCurrents() float64 {
 			lp.Unlock()
 
 			lp.log.DEBUG.Printf("charge currents: %.3gA", lp.chargeCurrents)
+			// the offered current is still the one of the previous cycle, the vehicle had time to follow it
+			if lp.charging() && lp.offeredCurrent > 0 {
+				lp.log.DEBUG.Printf("charge current: %s", currentGap(max(i1, i2, i3), lp.offeredCurrent))
+			}
 			lp.publish(keys.ChargeCurrents, lp.chargeCurrents)
 
 			return nil
