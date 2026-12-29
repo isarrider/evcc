@@ -26,7 +26,7 @@
 							<div class="d-flex flex-wrap column-gap-2 align-items-baseline">
 								<a
 									class="text-nowrap"
-									:href="nightly ? githubCommitUrl : releaseNotesUrl(installed)"
+									:href="installedUrl"
 									target="_blank"
 									rel="noopener noreferrer"
 								>
@@ -147,10 +147,18 @@ import Badge from "./Helper/Badge.vue";
 import api from "@/api";
 import settings from "@/settings";
 import { extractHostname } from "@/utils/extractDomain";
-import { isDevelopment, isNightly, getReleaseName, isNewVersionAvailable } from "@/utils/version";
+import {
+	isDevelopment,
+	isNightly,
+	isFork,
+	getReleaseName,
+	isNewVersionAvailable,
+} from "@/utils/version";
 import { defineComponent } from "vue";
 
 const GITHUB_REPO = "https://github.com/evcc-io/evcc";
+// builds of this fork have no GitHub release, describe them instead
+const FORK_INFO = "https://github.com/isarrider/evcc/blob/master/fork.md#docker-image-of-this-fork";
 const EVCC_WEBSITE = "https://evcc.io/";
 
 export default defineComponent({
@@ -205,7 +213,12 @@ export default defineComponent({
 		githubDependenciesUrl() {
 			return `${GITHUB_REPO}/network/dependencies`;
 		},
-		githubCommitUrl() {
+		installedUrl(): string {
+			if (this.nightly) return this.githubCommitUrl;
+			if (isFork(this.installed)) return FORK_INFO;
+			return this.releaseNotesUrl(this.installed);
+		},
+		githubCommitUrl(): string {
 			return `${GITHUB_REPO}/commit/${this.commit}`;
 		},
 		cleanedReleaseNotes() {
@@ -226,7 +239,7 @@ export default defineComponent({
 				this.updateStatus = `${this.$t("footer.version.modalUpdateStatusStart")} ${e}`;
 			}
 		},
-		releaseNotesUrl(version?: string) {
+		releaseNotesUrl(version?: string): string {
 			return `${GITHUB_REPO}/releases/tag/${version}`;
 		},
 		acknowledge() {
