@@ -142,6 +142,10 @@ evcc shows the version as `<version>+isarrider`. The `+` makes it equal to the r
 for updates. With a `-` it would count as older and evcc would always offer the same release as an
 update.
 
+The version dialog shows `fork` as release and links the version to this section. The update check
+still looks at the official evcc releases: a hint about a new version means that a new image can be
+built, see below.
+
 New evcc release:
 
 1. create the branch `release/<version>-isarrider` from the upstream tag
