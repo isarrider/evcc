@@ -7,9 +7,15 @@ export function isNightly(version: string): boolean {
   return version.includes("-dev.");
 }
 
+// builds of this fork carry its name after the release version: 0.321.1+isarrider
+export function isFork(version: string): boolean {
+  return version.includes("+");
+}
+
 export function getReleaseName(version: string): string {
   if (isDevelopment(version)) return "development";
   if (isNightly(version)) return "nightly";
+  if (isFork(version)) return "fork";
   return "stable";
 }
 
