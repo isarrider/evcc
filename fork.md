@@ -9,7 +9,7 @@ It exists to prepare pull requests for upstream. `master` is upstream `master` p
 
 None of these is meant to be sent upstream. Changes for upstream live on feature branches.
 
-`master` is based on upstream commit `458a026` (2026-12-27). Last updated 2026-12-27.
+`master` is based on upstream release `0.322.0` (2026-12-31). Last updated 2027-01-01.
 
 ## Summary
 
@@ -128,6 +128,7 @@ to the official image and back is possible at any time.
 
 | Image tag           | Based on       | Platform |
 | ------------------- | -------------- | -------- |
+| `0.322.0-isarrider` | evcc `0.322.0` | arm64    |
 | `0.321.1-isarrider` | evcc `0.321.1` | arm64    |
 | `latest`            | newest build   | arm64    |
 
